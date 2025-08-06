@@ -1,0 +1,116 @@
+import pygame
+import sys
+
+# Initialize
+pygame.init()
+WIDTH, HEIGHT = 800, 400
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Mini Mortal Kombat")
+clock = pygame.time.Clock()
+
+# Colors
+WHITE = (255, 255, 255)
+RED = (200, 0, 0)
+GREEN = (0, 255, 0)
+BLACK = (0, 0, 0)
+
+# Fonts
+font = pygame.font.SysFont("Arial", 30)
+
+# Players
+player_width, player_height = 50, 100
+player1 = pygame.Rect(100, HEIGHT - player_height - 20, player_width, player_height)
+player2 = pygame.Rect(650, HEIGHT - player_height - 20, player_width, player_height)
+velocity = 5
+attack_cooldown = 1000
+
+# Health
+p1_health = 100
+p2_health = 100
+max_health = 100
+
+# Attacks
+p1_last_attack = 0
+p2_last_attack = 0
+attack_damage = 10
+
+def draw_health_bar(x, y, health, color):
+    pygame.draw.rect(screen, RED, (x, y, 100, 10))
+    pygame.draw.rect(screen, color, (x, y, health, 10))
+
+def reset():
+    global p1_health, p2_health
+    player1.x = 100
+    player2.x = 650
+    p1_health = max_health
+    p2_health = max_health
+
+# Game Loop
+running = True
+while running:
+    clock.tick(60)
+    screen.fill(BLACK)
+
+    # Events
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    # Controls
+    keys = pygame.key.get_pressed()
+
+    # Player 1 Movement
+    if keys[pygame.K_a] and player1.left > 0:
+        player1.x -= velocity
+    if keys[pygame.K_d] and player1.right < WIDTH:
+        player1.x += velocity
+
+    # Player 2 Movement
+    if keys[pygame.K_LEFT] and player2.left > 0:
+        player2.x -= velocity
+    if keys[pygame.K_RIGHT] and player2.right < WIDTH:
+        player2.x += velocity
+
+    # Attacks
+    current_time = pygame.time.get_ticks()
+
+    # P1 attack
+    if keys[pygame.K_w] and current_time - p1_last_attack > attack_cooldown:
+        if player1.colliderect(player2):
+            p2_health -= attack_damage
+            p1_last_attack = current_time
+
+    # P2 attack
+    if keys[pygame.K_UP] and current_time - p2_last_attack > attack_cooldown:
+        if player2.colliderect(player1):
+            p1_health -= attack_damage
+            p2_last_attack = current_time
+
+    # Draw Players
+    pygame.draw.rect(screen, GREEN, player1)
+    pygame.draw.rect(screen, RED, player2)
+
+    # Draw Health Bars
+    draw_health_bar(50, 20, p1_health, GREEN)
+    draw_health_bar(WIDTH - 150, 20, p2_health, RED)
+
+    # Check Win
+    if p1_health <= 0:
+        winner_text = font.render("Player 2 Wins!", True, WHITE)
+        screen.blit(winner_text, (WIDTH // 2 - 100, HEIGHT // 2))
+        pygame.display.flip()
+        pygame.time.delay(3000)
+        reset()
+
+    elif p2_health <= 0:
+        winner_text = font.render("Player 1 Wins!", True, WHITE)
+        screen.blit(winner_text, (WIDTH // 2 - 100, HEIGHT // 2))
+        pygame.display.flip()
+        pygame.time.delay(3000)
+        reset()
+
+    # Update
+    pygame.display.flip()
+
+pygame.quit()
+sys.exit()
